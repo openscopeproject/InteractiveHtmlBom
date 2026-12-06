@@ -407,11 +407,32 @@ class PcbnewParser(EcadParser):
             }
         return None
 
+    def parse_textbox(self, d):
+        # type: (pcbnew.PCB_TEXTBOX) -> list
+        # Knockout textboxes are supported since KiCad 10
+        if KICAD_VERSION[0] >= 10 and d.IsKnockout():
+            poly = pcbnew.SHAPE_POLY_SET()
+            d.TransformTextToPolySet(
+                poly, 0, self.board.GetDesignSettings().m_MaxError,
+                pcbnew.ERROR_INSIDE)
+            return [{"polygons": self.parse_poly_set(poly)}]
+
+        result = []
+        # A disabled border keeps its width, so check both
+        if d.IsBorderEnabled() and d.GetWidth() > 0:
+            result.append(self.parse_shape(d))
+        text = self.parse_text(d)
+        if text:
+            result.append(text)
+        return result
+
     def parse_drawing(self, d):
         # type: (pcbnew.BOARD_ITEM) -> list
         result = []
         s = None
-        if d.GetClass() in ["DRAWSEGMENT", "MGRAPHIC", "PCB_SHAPE"]:
+        if d.GetClass() in ["PCB_TEXTBOX", "FP_TEXTBOX"]:
+            result.extend(self.parse_textbox(d))
+        elif d.GetClass() in ["DRAWSEGMENT", "MGRAPHIC", "PCB_SHAPE"]:
             s = self.parse_shape(d)
         elif d.GetClass() in ["PTEXT", "MTEXT", "FP_TEXT", "PCB_TEXT", "PCB_FIELD"]:
             s = self.parse_text(d)
