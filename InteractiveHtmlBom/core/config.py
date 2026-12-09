@@ -395,7 +395,8 @@ class Config:
                             action='store_true')
         parser.add_argument('--no-highlight-row-on-click',
                             dest='highlight_row_on_click',
-                            help='Do not highlight row on click by default.',
+                            help='Highlight row on hover instead of on click. '
+                                 'This is the default.',
                             action='store_false', default=False)
         parser.add_argument('--board-rotation', type=int,
                             default=cls.board_rotation * 5,

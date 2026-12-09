@@ -153,9 +153,6 @@ class HtmlSettingsPanelBase ( wx.Panel ):
         self.offsetBackRotationCheckbox = wx.CheckBox( self, wx.ID_ANY, u"Offset back rotation", wx.DefaultPosition, wx.DefaultSize, 0 )
         b_sizer.Add( self.offsetBackRotationCheckbox, 0, wx.ALL, 5 )
 
-        self.highlightRowOnClickCheckbox = wx.CheckBox( self, wx.ID_ANY, u"Highlight row on click", wx.DefaultPosition, wx.DefaultSize, 0 )
-        b_sizer.Add( self.highlightRowOnClickCheckbox, 0, wx.ALL, 5 )
-
         sbSizer31 = wx.StaticBoxSizer( wx.StaticBox( self, wx.ID_ANY, u"Checkboxes" ), wx.HORIZONTAL )
 
         self.bomCheckboxesCtrl = wx.TextCtrl( sbSizer31.GetStaticBox(), wx.ID_ANY, u"Sourced,Placed", wx.DefaultPosition, wx.DefaultSize, 0 )
@@ -183,6 +180,9 @@ class HtmlSettingsPanelBase ( wx.Panel ):
         self.openBrowserCheckbox = wx.CheckBox( sbSizer10.GetStaticBox(), wx.ID_ANY, u"Open browser", wx.DefaultPosition, wx.DefaultSize, 0 )
         self.openBrowserCheckbox.SetValue(True)
         sbSizer10.Add( self.openBrowserCheckbox, 0, wx.ALL, 5 )
+
+        self.highlightRowOnClickCheckbox = wx.CheckBox( sbSizer10.GetStaticBox(), wx.ID_ANY, u"Highlight row on click instead of on hover", wx.DefaultPosition, wx.DefaultSize, 0 )
+        sbSizer10.Add( self.highlightRowOnClickCheckbox, 0, wx.ALL, 5 )
 
 
         b_sizer.Add( sbSizer10, 1, wx.EXPAND|wx.ALL, 5 )
