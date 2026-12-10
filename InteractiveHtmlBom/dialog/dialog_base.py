@@ -181,6 +181,9 @@ class HtmlSettingsPanelBase ( wx.Panel ):
         self.openBrowserCheckbox.SetValue(True)
         sbSizer10.Add( self.openBrowserCheckbox, 0, wx.ALL, 5 )
 
+        self.highlightRowOnClickCheckbox = wx.CheckBox( sbSizer10.GetStaticBox(), wx.ID_ANY, u"Highlight row on click instead of on hover", wx.DefaultPosition, wx.DefaultSize, 0 )
+        sbSizer10.Add( self.highlightRowOnClickCheckbox, 0, wx.ALL, 5 )
+
 
         b_sizer.Add( sbSizer10, 1, wx.EXPAND|wx.ALL, 5 )
 
