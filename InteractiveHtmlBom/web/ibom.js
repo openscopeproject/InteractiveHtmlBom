@@ -12,7 +12,7 @@ var footprintIndexToHandler = {};
 var netsToHandler = {};
 var markedFootprints = new Set();
 var highlightedFootprints = [];
-var highlightedNet = null;
+var highlightedNets = new Set();
 var lastClicked;
 var qtyMultiplier = 1;
 
@@ -252,26 +252,91 @@ function createCheckboxHandlers(input, checkbox, references, row) {
 }
 
 function clearHighlightedFootprints() {
-  if (currentHighlightedRowId) {
-    document.getElementById(currentHighlightedRowId).classList.remove("highlighted");
-    currentHighlightedRowId = null;
-    highlightedFootprints = [];
-    highlightedNet = null;
+  for (var row of bom.querySelectorAll(".highlighted")) {
+    row.classList.remove("highlighted");
   }
+  currentHighlightedRowId = null;
+  highlightedFootprints = [];
+  highlightedNets.clear();
+}
+
+function emitNetHighlightEvent(rowid, net) {
+  EventHandler.emitEvent(
+    IBOM_EVENT_TYPES.HIGHLIGHT_EVENT, {
+    rowid: rowid,
+    refs: null,
+    net: net
+  });
+}
+
+function toggleHighlightedNet(net) {
+  var row = highlightHandlers.find(h => h.net === net);
+  if (highlightedNets.has(net)) {
+    highlightedNets.delete(net);
+    if (row) {
+      document.getElementById(row.id).classList.remove("highlighted");
+    }
+  } else {
+    highlightedNets.add(net);
+    if (row) {
+      document.getElementById(row.id).classList.add("highlighted");
+      currentHighlightedRowId = row.id;
+    }
+  }
+  drawHighlights();
+  emitNetHighlightEvent(row ? row.id : null, net);
+}
+
+function highlightNetRange(rowid) {
+  var ids = highlightHandlers.map(h => h.id);
+  var from = ids.indexOf(currentHighlightedRowId);
+  var to = ids.indexOf(rowid);
+  if (from < 0) {
+    toggleHighlightedNet(highlightHandlers[to].net);
+    return;
+  }
+  var anchor = currentHighlightedRowId;
+  clearHighlightedFootprints();
+  for (var i = Math.min(from, to); i <= Math.max(from, to); i++) {
+    document.getElementById(ids[i]).classList.add("highlighted");
+    highlightedNets.add(highlightHandlers[i].net);
+  }
+  currentHighlightedRowId = anchor;
+  drawHighlights();
+  emitNetHighlightEvent(rowid, highlightHandlers[to].net);
 }
 
 function createRowHighlightHandler(rowid, refs, net) {
-  return function () {
-    if (currentHighlightedRowId) {
-      if (currentHighlightedRowId == rowid) {
+  return function (e) {
+    if (settings.bommode == "netlist" && e) {
+      var toggle = e.ctrlKey || e.metaKey;
+      if (e.type == "mousemove") {
+        // Hovering must not undo a multiple net selection
+        if (toggle || e.shiftKey || highlightedNets.size > 1) {
+          return;
+        }
+      } else if (toggle || e.shiftKey) {
+        e.preventDefault();
+        if (e.shiftKey) {
+          highlightNetRange(rowid);
+        } else {
+          toggleHighlightedNet(net);
+        }
         return;
       }
-      document.getElementById(currentHighlightedRowId).classList.remove("highlighted");
     }
+    if (currentHighlightedRowId == rowid &&
+      (settings.bommode != "netlist" ||
+        (highlightedNets.size == 1 && highlightedNets.has(net)))) {
+      return;
+    }
+    clearHighlightedFootprints();
     document.getElementById(rowid).classList.add("highlighted");
     currentHighlightedRowId = rowid;
     highlightedFootprints = refs ? refs.map(r => r[1]) : [];
-    highlightedNet = net;
+    if (settings.bommode == "netlist") {
+      highlightedNets.add(net);
+    }
     drawHighlights();
     EventHandler.emitEvent(
       IBOM_EVENT_TYPES.HIGHLIGHT_EVENT, {
@@ -757,10 +822,15 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
       tr.onmousedown = handler;
     } else {
       tr.onmousemove = handler;
+      if (settings.bommode == "netlist") {
+        // Clicks still select nets with Ctrl/Shift, or reset a multiple selection
+        tr.onmousedown = handler;
+      }
     }
     highlightHandlers.push({
       id: tr.id,
       handler: handler,
+      net: netname,
     });
     if (references !== null) {
       for (var refIndex of references.map(r => r[1])) {
@@ -769,6 +839,9 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
     }
     if (netname !== null) {
       netsToHandler[netname] = handler;
+      if (highlightedNets.has(netname)) {
+        tr.classList.add("highlighted");
+      }
     }
     if ((filter || reflookup) && first) {
       handler();
@@ -842,13 +915,19 @@ function footprintsClicked(footprintIndexes) {
   }
 }
 
-function netClicked(net) {
-  if (net in netsToHandler) {
+function netClicked(net, toggle = false) {
+  if (toggle && settings.bommode == "netlist") {
+    if (net !== null) {
+      toggleHighlightedNet(net);
+    }
+  } else if (net in netsToHandler) {
     netsToHandler[net]();
     smoothScrollToRow(currentHighlightedRowId);
   } else {
     clearHighlightedFootprints();
-    highlightedNet = net;
+    if (net !== null) {
+      highlightedNets.add(net);
+    }
     drawHighlights();
   }
 }
