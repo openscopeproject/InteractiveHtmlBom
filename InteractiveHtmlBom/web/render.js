@@ -464,7 +464,7 @@ function drawTracks(canvas, layer, defaultColor, highlight) {
 
   // First draw tracks and tented vias
   for (var track of pcbdata.tracks[layer]) {
-    if (highlight && highlightedNet != track.net) continue;
+    if (highlight && !highlightedNets.has(track.net)) continue;
     if (!hasHole(track)) {
       ctx.strokeStyle = highlight ? defaultColor : settings.netColors[track.net] || defaultColor;
       ctx.lineWidth = track.width;
@@ -494,7 +494,7 @@ function drawTracks(canvas, layer, defaultColor, highlight) {
   var holeColor = style.getPropertyValue('--pad-hole-color')
 
   for (var track of pcbdata.tracks[layer]) {
-    if (highlight && highlightedNet != track.net) continue;
+    if (highlight && !highlightedNets.has(track.net)) continue;
     if (hasHole(track)) {
       ctx.fillStyle = highlight ? defaultColor : settings.netColors[track.net] || defaultColor;
       ctx.beginPath();
@@ -514,7 +514,7 @@ function drawZones(canvas, layer, defaultColor, highlight) {
   ctx = canvas.getContext("2d");
   ctx.lineJoin = "round";
   for (var zone of pcbdata.zones[layer]) {
-    if (highlight && highlightedNet != zone.net) continue;
+    if (highlight && !highlightedNets.has(zone.net)) continue;
     ctx.strokeStyle = highlight ? defaultColor : settings.netColors[zone.net] || defaultColor;
     ctx.fillStyle = highlight ? defaultColor : settings.netColors[zone.net] || defaultColor;
     if (!zone.path2d) {
@@ -562,7 +562,7 @@ function drawNets(canvas, layer, highlight) {
       // draw pads
       var padDrawn = false;
       for (var pad of footprint.pads) {
-        if (highlightedNet != pad.net) continue;
+        if (!highlightedNets.has(pad.net)) continue;
         if (pad.layers.includes(layer)) {
           drawPad(ctx, pad, padColor, false);
           padDrawn = true;
@@ -587,7 +587,7 @@ function drawHighlightsOnLayer(canvasdict, clear = true) {
     drawFootprints(canvasdict.highlight, canvasdict.layer,
       canvasdict.transform.s * canvasdict.transform.zoom, true);
   }
-  if (highlightedNet !== null) {
+  if (highlightedNets.size > 0) {
     drawNets(canvasdict.highlight, canvasdict.layer, true);
   }
 }
@@ -891,11 +891,15 @@ function handleMouseClick(e, layerdict) {
   var v = rotateVector([x, y], -settings.boardRotation + (flip && settings.offsetBackRotation ? - 180 : 0));
   if ("nets" in pcbdata) {
     var net = netHitScan(layerdict.layer, ...v);
-    if (net !== highlightedNet) {
-      netClicked(net);
+    var toggle = e.ctrlKey || e.metaKey;
+    var alreadyHighlighted = net === null ?
+      highlightedNets.size == 0 :
+      highlightedNets.size == 1 && highlightedNets.has(net);
+    if (toggle || !alreadyHighlighted) {
+      netClicked(net, toggle);
     }
   }
-  if (highlightedNet === null) {
+  if (highlightedNets.size == 0) {
     var footprints = bboxHitScan(layerdict.layer, ...v);
     if (footprints.length > 0) {
       footprintsClicked(footprints);
