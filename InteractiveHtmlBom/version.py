@@ -3,7 +3,7 @@ import os
 import subprocess
 
 
-LAST_TAG = 'v2.12.0'
+LAST_TAG = 'v2.13.0'
 
 
 def _get_git_version():
