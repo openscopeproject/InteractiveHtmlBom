@@ -148,23 +148,6 @@ class PcbnewParser(EcadParser):
                 return getattr(d, method)()
         return default
 
-    def get_filled_polygons(self, d):
-        # type: (pcbnew.PCB_SHAPE) -> list
-        """Board coordinates of a filled shape including its outline.
-
-        Width has no effect on filled shapes in pcbdata but KiCad draws it.
-        Empty if there is no outline or KiCad can not calculate it, versions
-        before 9 do not export the error location to Python.
-        """
-        if d.GetWidth() <= 0 or not hasattr(pcbnew, "ERROR_INSIDE"):
-            return []
-        poly = pcbnew.SHAPE_POLY_SET()
-        d.TransformShapeToPolygon(
-            poly, d.GetLayer(), 0,
-            self.board.GetDesignSettings().m_MaxError, pcbnew.ERROR_INSIDE)
-        self._polygon_operation(poly.Simplify)
-        return self.parse_poly_set(poly)
-
     def parse_shape(self, d):
         # type: (pcbnew.PCB_SHAPE) -> dict | None
         shape = {
@@ -208,8 +191,6 @@ class PcbnewParser(EcadParser):
             }
             if self.is_filled(d, False):
                 shape_dict["filled"] = 1
-                shape_dict["polygons"] = (
-                    self.get_filled_polygons(d) or shape_dict["polygons"])
             return shape_dict
 
         if shape == "circle":
@@ -221,8 +202,6 @@ class PcbnewParser(EcadParser):
             }
             if self.is_filled(d, False):
                 shape_dict["filled"] = 1
-                # Width has no effect on filled shapes
-                shape_dict["radius"] += shape_dict["width"] / 2
             return shape_dict
 
         if shape == "arc":
@@ -256,15 +235,11 @@ class PcbnewParser(EcadParser):
                 "type": shape,
                 "pos": start,
                 "angle": angle,
-                "polygons": polygons
+                "polygons": polygons,
+                "width": d.GetWidth() * 1e-6
             }
             if not self.is_filled(d, True):
                 shape_dict["filled"] = 0
-                shape_dict["width"] = d.GetWidth() * 1e-6
-                return shape_dict
-            polygons = self.get_filled_polygons(d)
-            if polygons:
-                shape_dict.update(pos=[0, 0], angle=0, polygons=polygons)
             return shape_dict
         if shape == "curve":
             if hasattr(d, "GetBezierC1"):

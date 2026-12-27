@@ -193,7 +193,7 @@ attribute.
   "radius": radius,
   // Optional boolean, defaults to 0
   "filled": 0,
-  // Line width (only has effect for non-filled shapes)
+  // Line width. Filled shapes are also stroked with it if it is above 0.
   "width": width,
 }
 ```
@@ -234,7 +234,7 @@ attribute.
   "type": "polygon",
   // Optional, defaults to 1
   "filled": 1,
-  // Line width (only has effect for non-filled shapes)
+  // Line width. Filled shapes are also stroked with it if it is above 0.
   "width": width
   // SVG path of the polygon given as 'd' attribute of svg spec.
   // If this parameter is specified everything below it is ignored.
