@@ -160,10 +160,16 @@ function drawedge(ctx, scalefactor, edge, color) {
       ctx.moveTo(...edge.start);
       ctx.bezierCurveTo(...edge.cpa, ...edge.cpb, ...edge.end);
     }
-    if("filled" in edge && edge.filled)
+    if ("filled" in edge && edge.filled) {
       ctx.fill();
-    else
+      // The minimum width is only for outlines, it would make thin ones too thick here
+      if (edge.width > 0) {
+        ctx.lineWidth = edge.width;
+        ctx.stroke();
+      }
+    } else {
       ctx.stroke();
+    }
   }
 }
 
@@ -238,15 +244,18 @@ function drawPolygonShape(ctx, scalefactor, shape, color) {
     ctx.translate(...shape.pos);
     ctx.rotate(deg2rad(-shape.angle));
   }
-  if("filled" in shape && !shape.filled) {
+  var path = getPolygonsPath(shape);
+  var filled = !("filled" in shape) || shape.filled;
+  if (filled) {
+    ctx.fillStyle = color;
+    ctx.fill(path);
+  }
+  if (!filled || shape.width > 0) {
     ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1 / scalefactor, shape.width);
+    ctx.lineWidth = filled ? shape.width : Math.max(1 / scalefactor, shape.width);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.stroke(getPolygonsPath(shape));
-  } else {
-    ctx.fillStyle = color;
-    ctx.fill(getPolygonsPath(shape));
+    ctx.stroke(path);
   }
   ctx.restore();
 }

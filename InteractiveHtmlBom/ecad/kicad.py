@@ -139,6 +139,15 @@ class PcbnewParser(EcadParser):
             a1, a2 = a2, a1
         return round(a1, 2), round(a2, 2)
 
+    @staticmethod
+    def is_filled(d, default):
+        # type: (pcbnew.PCB_SHAPE, bool) -> bool
+        # IsFilled() was replaced by IsSolidFill() in KiCad 10
+        for method in ["IsSolidFill", "IsFilled"]:
+            if hasattr(d, method):
+                return getattr(d, method)()
+        return default
+
     def parse_shape(self, d):
         # type: (pcbnew.PCB_SHAPE) -> dict | None
         shape = {
@@ -180,7 +189,7 @@ class PcbnewParser(EcadParser):
                 "width": d.GetWidth() * 1e-6,
                 "filled": 0
             }
-            if hasattr(d, "IsFilled") and d.IsFilled():
+            if self.is_filled(d, False):
                 shape_dict["filled"] = 1
             return shape_dict
 
@@ -191,7 +200,7 @@ class PcbnewParser(EcadParser):
                 "radius": d.GetRadius() * 1e-6,
                 "width": d.GetWidth() * 1e-6
             }
-            if hasattr(d, "IsFilled") and d.IsFilled():
+            if self.is_filled(d, False):
                 shape_dict["filled"] = 1
             return shape_dict
 
@@ -226,12 +235,11 @@ class PcbnewParser(EcadParser):
                 "type": shape,
                 "pos": start,
                 "angle": angle,
-                "polygons": polygons
+                "polygons": polygons,
+                "width": d.GetWidth() * 1e-6
             }
-            if ((hasattr(d, "IsFilled") and not d.IsFilled()) or
-                    (hasattr(d, "IsSolidFill") and not d.IsSolidFill())):
+            if not self.is_filled(d, True):
                 shape_dict["filled"] = 0
-                shape_dict["width"] = d.GetWidth() * 1e-6
             return shape_dict
         if shape == "curve":
             if hasattr(d, "GetBezierC1"):
