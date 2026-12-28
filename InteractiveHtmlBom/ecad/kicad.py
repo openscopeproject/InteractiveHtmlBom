@@ -299,7 +299,10 @@ class PcbnewParser(EcadParser):
                         "polygons": polygons
                     }
         pos = self.normalize(d.GetPosition())
-        if hasattr(d, "GetTextThickness"):
+        if hasattr(d, "GetEffectiveTextPenWidth"):
+            # Unlike GetTextThickness() this is not 0 for auto thickness
+            thickness = d.GetEffectiveTextPenWidth() * 1e-6
+        elif hasattr(d, "GetTextThickness"):
             thickness = d.GetTextThickness() * 1e-6
         else:
             thickness = d.GetThickness() * 1e-6
