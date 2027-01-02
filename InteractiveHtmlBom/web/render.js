@@ -694,6 +694,17 @@ function recalcLayerScale(layerdict, width, height) {
   if (scalefactor < 0.1) {
     scalefactor = 1;
   }
+  var t = layerdict.transform;
+  var oldwidth = t.width || 0;
+  var oldheight = t.height || 0;
+  if (width != oldwidth || height != oldheight) {
+    // Keep the same spot of the board in the center of the canvas.
+    var ratio = scalefactor / t.s;
+    t.panx = t.panx * ratio + (width - oldwidth * ratio) * (1 / t.zoom - 1) * 0.5;
+    t.pany = t.pany * ratio + (height - oldheight * ratio) * (1 / t.zoom - 1) * 0.5;
+    t.width = width;
+    t.height = height;
+  }
   layerdict.transform.s = scalefactor;
   if (flip) {
     layerdict.transform.x = -((bbox.maxx + bbox.minx) * scalefactor + width) * 0.5;
